@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "OpeningSettings": {
+      "title": "OpeningSettings",
+      "description": "Legacy opening cash/online balance and start date (retained read-free for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cash": { "type": "number" },
+        "online": { "type": "number" },
+        "startDate": { "type": "string" },
+        "initialized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cash", "online", "startDate", "initialized", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Legacy product definition (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "mode": { "type": "string", "enum": ["unit", "daily"] },
+        "unitCost": { "type": "number" },
+        "active": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "price", "mode", "unitCost", "active", "deleted", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Legacy sales record (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "total": { "type": "number" },
+        "cash": { "type": "number" },
+        "online": { "type": "number" },
+        "items": { "type": "array" },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "total", "cash", "online", "items", "status", "createdAt", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Legacy purchase record (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "total": { "type": "number" },
+        "alloc": { "type": "object" },
+        "method": { "type": "string", "enum": ["cash", "online"] },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "date", "total", "alloc", "method", "status", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Legacy expense record (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "pid": { "type": "string" },
+        "method": { "type": "string", "enum": ["cash", "online"] },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "date", "amount", "pid", "method", "status", "createdAt", "updatedAt"]
+    },
+    "Income": {
+      "title": "Income",
+      "description": "Legacy other income record (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["cash", "online"] },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "date", "amount", "method", "status", "createdAt", "updatedAt"]
+    },
+    "DailyCost": {
+      "title": "DailyCost",
+      "description": "Legacy daily cost record (retained for legacy data safety).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pid": { "type": "string" },
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pid", "date", "amount", "status", "createdAt", "updatedAt"]
+    },
+    "BmSale": {
+      "title": "BmSale",
+      "description": "Daily total sales record (one document per yyyy-MM-dd date) for AS BUSINESS MANAGEMENT.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "date": {
+          "type": "string",
+          "description": "Valid calendar date in yyyy-MM-dd format; also used as the Firestore document ID."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total daily sales amount in MYR (> 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "date", "amount", "createdAt", "updatedAt"]
+    },
+    "BmPurchase": {
+      "title": "BmPurchase",
+      "description": "Daily total business purchase record (one document per yyyy-MM-dd date) for AS BUSINESS MANAGEMENT.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "date": {
+          "type": "string",
+          "description": "Valid calendar date in yyyy-MM-dd format; also used as the Firestore document ID."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total daily purchase amount in MYR (> 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "date", "amount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/OpeningSettings" },
+      "description": "Legacy settings collection (untouched)."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Legacy products collection (untouched)."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Legacy sales collection (untouched)."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Legacy purchases collection (untouched)."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Legacy expenses collection (untouched)."
+    },
+    "/users/{userId}/income/{incomeId}": {
+      "schema": { "$ref": "#/entities/Income" },
+      "description": "Legacy income collection (untouched)."
+    },
+    "/users/{userId}/daily_costs/{dailyCostId}": {
+      "schema": { "$ref": "#/entities/DailyCost" },
+      "description": "Legacy daily costs collection (untouched)."
+    },
+    "/users/{userId}/bm_sales/{saleId}": {
+      "schema": { "$ref": "#/entities/BmSale" },
+      "description": "AS BUSINESS MANAGEMENT daily total sales (document ID equals yyyy-MM-dd date)."
+    },
+    "/users/{userId}/bm_purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/BmPurchase" },
+      "description": "AS BUSINESS MANAGEMENT daily total purchases (document ID equals yyyy-MM-dd date)."
+    }
+  }
+}

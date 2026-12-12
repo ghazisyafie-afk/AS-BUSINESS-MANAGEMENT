@@ -1,0 +1,321 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMethod(m) {
+      return m is string && (m == 'cash' || m == 'online');
+    }
+
+    function isValidStatus(s) {
+      return s is string && (s == 'active' || s == 'cancelled');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() >= 1 && d.size() <= 32;
+    }
+
+    // Strict yyyy-MM-dd real calendar date validation (30/31-day months + Feb 28/29 leap years)
+    function isValidCalendarDate(d) {
+      return d is string &&
+             d.size() == 10 &&
+             d.matches('^[12][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') &&
+             !(d[5:7] in ['04', '06', '09', '11'] && d[8:10] == '31') &&
+             (d[5:7] != '02' || (
+               !(d[8:10] in ['30', '31']) &&
+               (d[8:10] != '29' || (int(d[0:4]) % 4 == 0 && (int(d[0:4]) % 100 != 0 || int(d[0:4]) % 400 == 0)))
+             ));
+    }
+
+    function isValidBmRecord(data, userId, docId) {
+      return data.userId is string && data.userId == userId &&
+             isValidCalendarDate(data.date) &&
+             docId == data.date &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOpeningSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.cash is number && data.cash >= -1000000000 && data.cash <= 1000000000 &&
+             data.online is number && data.online >= -1000000000 && data.online <= 1000000000 &&
+             isValidDateString(data.startDate) &&
+             data.initialized is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.price is number && data.price >= 0 && data.price <= 1000000000 &&
+             data.mode is string && (data.mode == 'unit' || data.mode == 'daily') &&
+             data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 1000000000 &&
+             data.active is bool &&
+             data.deleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSale(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidDateString(data.date) &&
+             data.total is number && data.total >= 0 && data.total <= 1000000000 &&
+             data.cash is number && data.cash >= 0 && data.cash <= 1000000000 &&
+             data.online is number && data.online >= 0 && data.online <= 1000000000 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+             isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPurchase(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             isValidDateString(data.date) &&
+             data.total is number && data.total >= 0 && data.total <= 1000000000 &&
+             data.alloc is map && data.alloc.size() <= 100 &&
+             isValidMethod(data.method) &&
+             isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExpense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             isValidDateString(data.date) &&
+             data.amount is number && data.amount >= 0 && data.amount <= 1000000000 &&
+             data.pid is string && data.pid.size() >= 1 && data.pid.size() <= 128 &&
+             isValidMethod(data.method) &&
+             isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIncome(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+             isValidDateString(data.date) &&
+             data.amount is number && data.amount >= 0 && data.amount <= 1000000000 &&
+             isValidMethod(data.method) &&
+             isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyCost(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.pid is string && data.pid.size() >= 1 && data.pid.size() <= 128 &&
+             isValidDateString(data.date) &&
+             data.amount is number && data.amount >= 0 && data.amount <= 1000000000 &&
+             isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      // AS BUSINESS MANAGEMENT: one daily sale document per yyyy-MM-dd date
+      match /bm_sales/{saleId} {
+        allow get: if isOwner(userId) && isValidCalendarDate(saleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidCalendarDate(saleId) &&
+                         incoming().keys().hasAll(['userId', 'date', 'amount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'date', 'amount', 'createdAt', 'updatedAt']) &&
+                         isValidBmRecord(incoming(), userId, saleId);
+        allow update: if isOwner(userId) &&
+                         isValidCalendarDate(saleId) &&
+                         isValidBmRecord(incoming(), userId, saleId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().date == existing().date &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidCalendarDate(saleId);
+      }
+
+      // AS BUSINESS MANAGEMENT: one daily purchase document per yyyy-MM-dd date
+      match /bm_purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidCalendarDate(purchaseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidCalendarDate(purchaseId) &&
+                         incoming().keys().hasAll(['userId', 'date', 'amount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'date', 'amount', 'createdAt', 'updatedAt']) &&
+                         isValidBmRecord(incoming(), userId, purchaseId);
+        allow update: if isOwner(userId) &&
+                         isValidCalendarDate(purchaseId) &&
+                         isValidBmRecord(incoming(), userId, purchaseId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().date == existing().date &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['amount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidCalendarDate(purchaseId);
+      }
+
+      // Legacy collections preserved intact
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll(['userId', 'cash', 'online', 'startDate', 'initialized', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'cash', 'online', 'startDate', 'initialized', 'createdAt', 'updatedAt']) &&
+                         isValidOpeningSettings(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidOpeningSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['cash', 'online', 'startDate', 'initialized', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      match /products/{productId} {
+        allow get: if isOwner(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'price', 'mode', 'unitCost', 'active', 'deleted', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'price', 'mode', 'unitCost', 'active', 'deleted', 'createdAt', 'updatedAt']) &&
+                         isValidProduct(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'mode', 'unitCost', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['deleted', 'active', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(productId);
+      }
+
+      match /sales/{saleId} {
+        allow get: if isOwner(userId) && isValidId(saleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         incoming().keys().hasAll(['userId', 'date', 'total', 'cash', 'online', 'items', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'date', 'total', 'cash', 'online', 'items', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidSale(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(saleId) &&
+                         isValidSale(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['date', 'total', 'cash', 'online', 'items', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(saleId);
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isOwner(userId) && isValidId(purchaseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'date', 'total', 'alloc', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'date', 'total', 'alloc', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidPurchase(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(purchaseId) &&
+                         isValidPurchase(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'date', 'total', 'alloc', 'method', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(purchaseId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'date', 'amount', 'pid', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'date', 'amount', 'pid', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidExpense(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'date', 'amount', 'pid', 'method', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /income/{incomeId} {
+        allow get: if isOwner(userId) && isValidId(incomeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(incomeId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'date', 'amount', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'date', 'amount', 'method', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidIncome(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(incomeId) &&
+                         isValidIncome(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'date', 'amount', 'method', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(incomeId);
+      }
+
+      match /daily_costs/{dailyCostId} {
+        allow get: if isOwner(userId) && isValidId(dailyCostId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(dailyCostId) &&
+                         incoming().keys().hasAll(['userId', 'pid', 'date', 'amount', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'pid', 'date', 'amount', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidDailyCost(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(dailyCostId) &&
+                         isValidDailyCost(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pid', 'date', 'amount', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(dailyCostId);
+      }
+    }
+  }
+}

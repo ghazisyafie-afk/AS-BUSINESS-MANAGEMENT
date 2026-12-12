@@ -1,0 +1,6 @@
+{
+  "name": "AS BUSINESS MANAGEMENT",
+  "description": "Sistem pengurusan rekod jualan harian, belian barang perniagaan, pengiraan untung automatik dan laporan kewangan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

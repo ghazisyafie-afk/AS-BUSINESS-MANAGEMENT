@@ -1,0 +1,6 @@
+{
+  "name": "AS Business System",
+  "description": "Sistem pengurusan jualan, modal, perbelanjaan, kos produk dan laporan kewangan perniagaan AS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
